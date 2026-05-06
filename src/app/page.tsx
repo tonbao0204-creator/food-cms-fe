@@ -1,63 +1,101 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Sidebar from '@/components/Sidebar';
+import { api } from '@/lib/api';
+
+export default function Dashboard() {
+  const [stats, setStats] = useState<any>(null);
+  const [recentOrders, setRecentOrders] = useState<any[]>([]);
+  const router = useRouter();
+
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      router.push('/login');
+      return;
+    }
+
+    async function loadData() {
+      const statsRes = await api.get('/orders/statistics/summary');
+      if (statsRes.ok) setStats(statsRes.data.data);
+
+      const ordersRes = await api.get('/orders?pageSize=5');
+      if (ordersRes.ok) setRecentOrders(ordersRes.data.data);
+    }
+
+    loadData();
+  }, [router]);
+
+  const currency = (n: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(n);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="layout-wrapper">
+      <Sidebar />
+      <main className="main-content">
+        <header style={{ marginBottom: '2rem' }}>
+          <h2>Tổng quan hệ thống</h2>
+          <p style={{ color: 'var(--text-secondary)' }}>Chào mừng bạn quay trở lại quản trị hệ thống.</p>
+        </header>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.5rem', marginBottom: '2.5rem' }}>
+          <div className="card" style={{ padding: '1.5rem', maxWidth: 'none' }}>
+            <div style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Tổng đơn hàng</div>
+            <div style={{ fontSize: '1.5rem', fontWeight: 'bold', marginTop: '0.5rem' }}>{stats?.totalOrders || 0}</div>
+          </div>
+          <div className="card" style={{ padding: '1.5rem', maxWidth: 'none' }}>
+            <div style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Đang chờ xử lý</div>
+            <div style={{ fontSize: '1.5rem', fontWeight: 'bold', marginTop: '0.5rem', color: 'var(--warning)' }}>{stats?.pendingOrders || 0}</div>
+          </div>
+          <div className="card" style={{ padding: '1.5rem', maxWidth: 'none' }}>
+            <div style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Đã hoàn thành</div>
+            <div style={{ fontSize: '1.5rem', fontWeight: 'bold', marginTop: '0.5rem', color: 'var(--success)' }}>{stats?.completedOrders || 0}</div>
+          </div>
+          <div className="card" style={{ padding: '1.5rem', maxWidth: 'none', background: 'linear-gradient(135deg, var(--card-bg) 0%, rgba(108, 99, 255, 0.1) 100%)' }}>
+            <div style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Doanh thu</div>
+            <div style={{ fontSize: '1.5rem', fontWeight: 'bold', marginTop: '0.5rem', color: 'var(--primary)' }}>{currency(stats?.totalRevenue || 0)}</div>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <div className="card" style={{ maxWidth: 'none', padding: '0' }}>
+          <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)' }}>
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Đơn hàng gần đây</h3>
+          </div>
+          <div className="table-container" style={{ margin: 0, border: 'none' }}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã đơn</th>
+                  <th>Khách hàng</th>
+                  <th>Tổng tiền</th>
+                  <th>Trạng thái</th>
+                  <th>Ngày đặt</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentOrders.length > 0 ? recentOrders.map(order => (
+                  <tr key={order.id}>
+                    <td>#{order.id}</td>
+                    <td>{order.customerName}</td>
+                    <td>{currency(order.totalAmount)}</td>
+                    <td>
+                      <span className={`badge badge-${order.status === 'Completed' ? 'success' : order.status === 'Cancelled' ? 'danger' : 'warning'}`}>
+                        {order.status}
+                      </span>
+                    </td>
+                    <td>{new Date(order.orderDate).toLocaleDateString('vi-VN')}</td>
+                  </tr>
+                )) : (
+                  <tr>
+                    <td colSpan={5} style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-secondary)' }}>
+                      Chưa có dữ liệu đơn hàng
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </main>
     </div>
